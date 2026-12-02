@@ -24,6 +24,8 @@ func Run() error {
 	}
 	d := 0
 	color := Red
+	m := map[Color]int{}
+	m[color] = 1
 colors:
 	for _, c := range string(content) {
 		var next Color
@@ -45,6 +47,7 @@ colors:
 		default:
 			return fmt.Errorf("unexpected character in input: %c", c)
 		}
+		m[next] = m[next] + 1
 		diff := int(next - color)
 		// fmt.Printf("%c diff %d\n", c, diff)
 		if diff > 0 {
@@ -54,8 +57,30 @@ colors:
 		}
 		color = next
 	}
-	// 8729 too big
-	// 3187 too small
 	fmt.Println("problem 1", d)
+
+	d2 := 0
+	d2 += (m[Red] - 1) * 6
+	prev := Red
+	for _, next := range []Color{
+		Violet,
+		Blue,
+		Green,
+		Yellow,
+		Orange,
+	} {
+		if m[next] == 0 {
+			continue
+		}
+		diff := int(next - prev)
+		if diff > 0 {
+			d2 += diff
+		} else {
+			d2 += 6 + diff
+		}
+		d2 += (m[next] - 1) * 6
+		prev = next
+	}
+	fmt.Println("problem 2", d2)
 	return nil
 }

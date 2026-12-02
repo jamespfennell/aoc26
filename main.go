@@ -1,9 +1,11 @@
 package main
 
 import (
+	"fmt"
 	"log"
 
 	"github.com/jamespfennell/aoc26/day1"
+	"github.com/jamespfennell/aoc26/day2"
 )
 
 func main() {
@@ -13,5 +15,14 @@ func main() {
 }
 
 func run() error {
-	return day1.Run()
+	for i, run := range []func() error{
+		day1.Run,
+		day2.Run,
+	} {
+		fmt.Println("Day", i+1)
+		if err := run(); err != nil {
+			return err
+		}
+	}
+	return nil
 }

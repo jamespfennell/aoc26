@@ -7,6 +7,7 @@ import (
 	"github.com/jamespfennell/aoc26/day1"
 	"github.com/jamespfennell/aoc26/day2"
 	"github.com/jamespfennell/aoc26/day3"
+	"github.com/jamespfennell/aoc26/day4"
 )
 
 func main() {
@@ -20,6 +21,7 @@ func run() error {
 		day1.Run,
 		day2.Run,
 		day3.Run,
+		day4.Run,
 	} {
 		fmt.Println("Day", i+1)
 		if err := run(); err != nil {

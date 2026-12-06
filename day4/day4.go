@@ -15,6 +15,9 @@ func Run() error {
 	p1 := problem1(string(content))
 	fmt.Println("problem 1", p1)
 
+	p2 := problem2(string(content))
+	fmt.Println("problem 2", p2)
+
 	return nil
 }
 
@@ -66,4 +69,18 @@ func problem1(s string) int {
 		}
 	}
 	return total
+}
+
+func mergeLines(s string) string {
+	var r strings.Builder
+	for line := range strings.Lines(s) {
+		line = strings.TrimSpace(line)
+		r.WriteString(line)
+	}
+	return r.String()
+}
+
+func problem2(s string) int {
+	s = mergeLines(s)
+	return problem1(s)
 }

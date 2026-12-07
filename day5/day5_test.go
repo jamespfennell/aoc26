@@ -80,4 +80,9 @@ func TestProblem1(t *testing.T) {
 }
 
 func TestProblem2(t *testing.T) {
+	input := "[9] [*9] [/2] [1->9] [oct] [bksp]"
+	if got, want := problem2(input), 35332647; got != want {
+		t.Errorf("got = %d != want = %d", got, want)
+	}
+
 }

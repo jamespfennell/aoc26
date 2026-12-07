@@ -142,7 +142,40 @@ func problem1(s string) int {
 }
 
 func problem2(s string) int {
-	return 0
+	var ops []Op
+	var arg1s []int
+	var arg2s []int
+	for _, e := range strings.Split(s, " ") {
+		op, arg1, arg2 := parseOp(e)
+		ops = append(ops, op)
+		arg1s = append(arg1s, arg1)
+		arg2s = append(arg2s, arg2)
+	}
+	next := map[int]bool{}
+	next[0] = true
+	possible := map[int]bool{}
+	for len(next) > 0 {
+		nextNext := map[int]bool{}
+		for n := range next {
+			possible[n] = true
+			for i, op := range ops {
+				m := apply(n, op, arg1s[i], arg2s[i])
+				if possible[m] || next[m] {
+					continue
+				}
+				if m >= 10000 {
+					continue
+				}
+				nextNext[m] = true
+			}
+		}
+		next = nextNext
+	}
+	var total int
+	for k := range possible {
+		total += k
+	}
+	return total
 }
 
 // Returns an iterator over all slices of length len having

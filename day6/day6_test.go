@@ -17,6 +17,3 @@ func TestProblem1(t *testing.T) {
 		t.Errorf("got = %d != want = %d", got, want)
 	}
 }
-
-func TestProblem2(t *testing.T) {
-}

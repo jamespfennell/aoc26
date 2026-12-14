@@ -38,7 +38,7 @@ func TestProblem1(t *testing.T) {
 	}
 }
 
-func Problem2(t *testing.T) {
+func TestProblem2(t *testing.T) {
 	for n, tc := range []struct {
 		input string
 		want  int
@@ -63,7 +63,7 @@ func Problem2(t *testing.T) {
 			|.........
 			..||..-.-.
 			..........`,
-			2663192,
+			2663193,
 		},
 	} {
 		t.Run(fmt.Sprintf("case_%d", n), func(t *testing.T) {

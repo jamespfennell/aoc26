@@ -194,7 +194,10 @@ func (grid *Grid) tryUpdate(c C) bool {
 		c := stack[len(stack)-1]
 		stack = stack[:len(stack)-1]
 
-		values := grid.possibleValues(c)
+		values, valid := grid.possibleValues(c)
+		if !valid {
+			return false
+		}
 		if len(values) == 1 {
 			if !grid.set(c, values[0]) {
 				return false
@@ -262,9 +265,9 @@ func (grid *Grid) cost() int {
 	return total
 }
 
-func (grid *Grid) possibleValues(c C) []byte {
+func (grid *Grid) possibleValues(c C) ([]byte, bool) {
 	if grid.get(c) != '.' {
-		return nil
+		return nil, true
 	}
 	// Number of adjacent squares that are blocked: we can't connect
 	// to this square.
@@ -333,6 +336,9 @@ func (grid *Grid) possibleValues(c C) []byte {
 	// Case 1: there are 2 blocked squares: we must connect the other two.
 	// Case 2: there are 2 required squares: we must connect these.
 	var new byte
+	if numBlocked >= 3 || numRequired >= 3 {
+		return nil, false
+	}
 	if numBlocked == 2 {
 		numRequired = 2
 		requiredSet = 1 + 2 + 4 + 8 - blockedSet
@@ -343,7 +349,7 @@ func (grid *Grid) possibleValues(c C) []byte {
 		// 1 blocked, 1 required: 2 values for the square
 		// We don't need to consider this in full generality:
 		// just find the top left '.' and then try the two possibilities
-		return nil
+		return nil, true
 	}
 	switch requiredSet {
 	case 1 + 2:
@@ -367,7 +373,7 @@ func (grid *Grid) possibleValues(c C) []byte {
 	default:
 		panic(fmt.Sprintf("unexpected required set %d", requiredSet))
 	}
-	return []byte{new}
+	return []byte{new}, true
 }
 
 func (grid *Grid) get(c C) byte {
@@ -409,126 +415,12 @@ func problem2(s string) int {
 		}
 	}
 
-	seen := map[C]bool{}
-	var regions [][]C
+	grids := []Grid{grid}
 	for i := range grid.r {
 		for j := range grid.r {
 			c := C{i, j}
-			if grid.get(c) != '.' || seen[c] {
-				continue
-			}
-			var m []C
-			stack := []C{c}
-			for len(stack) > 0 {
-				c := stack[len(stack)-1]
-				stack = stack[0 : len(stack)-1]
-				if grid.get(c) != '.' || seen[c] {
-					continue
-				}
-				m = append(m, c)
-				seen[c] = true
-				stack = append(stack, c.down(), c.left(), c.right(), c.up())
-			}
-			slices.SortFunc(m, func(a, b C) int {
-				if a.i < b.i {
-					return -1
-				}
-				if a.i > b.i {
-					return +1
-				}
-				if a.j < b.j {
-					return -1
-				}
-				if a.j > b.j {
-					return +1
-				}
-				return 0
-			})
-			regions = append(regions, m)
-		}
-	}
-
-	for range 4 {
-		for _, region := range regions {
-			grids := []Grid{grid.clone()}
-			for _, c := range region {
-				var newGrids []Grid
-				for _, grid := range grids {
-					/*
-							}
-						}
-						//outer:
-						for i := range grid.r {
-							for j := range grid.r {
-								c := C{i, j}
-					*/
-					if grid.get(c) != '.' {
-						newGrids = append(newGrids, grid)
-						continue
-					}
-					// The up and left positions can't be . (otherwise we would have seen them)
-					// They can't be both blocked, otherwise this position would be determined.
-					// Can't both be required, same reason
-					// So there are 1 required, 1 blocked
-					var a, b byte
-					switch grid.get(c.up()) {
-					case '#', 'L', 'J', '-':
-						// top is blocked
-						a, b = '-', '7'
-					case '|', '7', 'F':
-						// top is required
-						a, b = '|', 'L'
-					}
-
-					grid1 := grid.clone()
-					grid1.set(c, a)
-					grid1Legal := grid1.tryUpdate(c.right()) && grid1.tryUpdate(c.down())
-
-					grid2 := grid.clone()
-					grid2.set(c, b)
-					grid2Legal := grid2.tryUpdate(c.right()) && grid2.tryUpdate(c.down())
-
-					if grid1Legal {
-						newGrids = append(newGrids, grid1)
-						// grid = grid1
-					}
-					if grid2Legal {
-						newGrids = append(newGrids, grid2)
-						// grid = grid2
-					}
-
-					if !grid1Legal && !grid2Legal {
-						// fmt.Printf("no legal solution (%c or %c)\n", a, b)
-					}
-					if grid1Legal && grid2Legal {
-						// fmt.Printf("two solutions %c %c\n", a, b)
-					}
-					// break outer
-					// find the two possibilities
-					// clone the grid and then to tryUpdate on the right and down
-					// if it works then we're good
-				}
-				grids = newGrids
-			}
-			if len(grids) == 1 {
-				grid = grids[0]
-			}
-		}
-	}
-
-	grids := []Grid{grid}
-	for _, region := range regions {
-		for _, c := range region {
 			var newGrids []Grid
 			for _, grid := range grids {
-				/*
-						}
-					}
-					//outer:
-					for i := range grid.r {
-						for j := range grid.r {
-							c := C{i, j}
-				*/
 				if grid.get(c) != '.' {
 					newGrids = append(newGrids, grid)
 					continue
@@ -546,113 +438,21 @@ func problem2(s string) int {
 					// top is required
 					a, b = '|', 'L'
 				}
-
 				grid1 := grid.clone()
-				grid1.set(c, a)
-				grid1Legal := grid1.tryUpdate(c.right()) && grid1.tryUpdate(c.down())
+				grid1Legal := grid1.set(c, a) && grid1.tryUpdate(c.right()) && grid1.tryUpdate(c.down())
 
-				grid2 := grid.clone()
-				grid2.set(c, b)
-				grid2Legal := grid2.tryUpdate(c.right()) && grid2.tryUpdate(c.down())
+				grid2 := grid
+				grid2Legal := grid2.set(c, b) && grid2.tryUpdate(c.right()) && grid2.tryUpdate(c.down())
 
 				if grid1Legal {
 					newGrids = append(newGrids, grid1)
-					// grid = grid1
 				}
 				if grid2Legal {
 					newGrids = append(newGrids, grid2)
-					// grid = grid2
 				}
-
-				if !grid1Legal && !grid2Legal {
-					// fmt.Printf("no legal solution (%c or %c)\n", a, b)
-				}
-				if grid1Legal && grid2Legal {
-					// fmt.Printf("two solutions %c %c\n", a, b)
-				}
-				// break outer
-				// find the two possibilities
-				// clone the grid and then to tryUpdate on the right and down
-				// if it works then we're good
 			}
 			grids = newGrids
 		}
 	}
-	for _, grid := range grids {
-		if grid.valid() {
-			return grid.cost()
-		}
-
-	}
-	panic("no solution")
-}
-
-func (grid *Grid) valid() bool {
-	if len(grid.pidToCs) != 1 {
-		return false
-	}
-	for i := range grid.r {
-		for j := range grid.r {
-			c := C{i, j}
-			if grid.r[i][j] == '.' {
-				return false
-			}
-			var connectsD bool
-			var connectsL bool
-			var connectsU bool
-			var connectsR bool
-			switch grid.get(c) {
-			case '#':
-				continue
-			case '|':
-				connectsU = true
-				connectsD = true
-			case '-':
-				connectsL = true
-				connectsR = true
-			case 'L':
-				connectsU = true
-				connectsR = true
-			case '7':
-				connectsL = true
-				connectsD = true
-			case 'F':
-				connectsD = true
-				connectsR = true
-			case 'J':
-				connectsL = true
-				connectsU = true
-			}
-			{
-				d := grid.get(c.down())
-				dConnectsUp := d == '|' || d == 'L' || d == 'J'
-				if connectsD && !dConnectsUp {
-					return false
-				}
-			}
-			{
-				r := grid.get(c.right())
-				rConnectsLeft := r == '-' || r == '7' || r == 'J'
-				if connectsR && !rConnectsLeft {
-					return false
-				}
-			}
-			{
-				l := grid.get(c.left())
-				lConnectsRight := l == '-' || l == 'L' || l == 'F'
-				if connectsL && !lConnectsRight {
-					return false
-				}
-			}
-			{
-				u := grid.get(c.up())
-				uConnectsDown := u == '|' || u == 'F' || u == '7'
-				if connectsU && !uConnectsDown {
-					return false
-				}
-			}
-		}
-	}
-
-	return true
+	return grids[0].cost()
 }

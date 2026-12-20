@@ -24,8 +24,7 @@ func TestProblem1(t *testing.T) {
 		}
 	})
 	wantProblem2 := 40
-	t.Run("problem1", func(t *testing.T) {
-		return
+	t.Run("problem2", func(t *testing.T) {
 		if got, want := problem2(input), wantProblem2; got != want {
 			t.Errorf("got = %d != want = %d", got, want)
 		}
